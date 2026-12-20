@@ -1,9 +1,12 @@
 #!/system/bin/sh
 # Device name, auto-keystone flag, timezone, and hide the OTA rows.
-# Usage (as root): sh labels.sh "<device name>" "<Olson timezone>"
+# Usage (as root): sh labels.sh [conf]   where conf sets NAME='...' and TZ_ID='...'
+# (a file, because a name with spaces does not survive adb shell + su -c quoting).
 # /oem is a writable vfat; a .bak of each file is kept the first time.
-NAME="${1:-HY300 Ultra Pro Max}"
-TZ_ID="${2:-Europe/Budapest}"
+NAME="HY300 Ultra Pro Max"
+TZ_ID="Europe/Budapest"
+[ -n "$1" ] && [ -f "$1" ] && . "$1"
+case "$TZ_ID" in */*) ;; *) echo "bad timezone '$TZ_ID', keeping Europe/Budapest"; TZ_ID="Europe/Budapest" ;; esac
 
 [ -f /oem/customer.prop.bak ] || cp /oem/customer.prop /oem/customer.prop.bak
 sed -i -e "s/HY300Plus/$NAME/g" -e 's/^persist.sys.tpryauto=0/persist.sys.tpryauto=1/' /oem/customer.prop

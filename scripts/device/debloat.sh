@@ -10,7 +10,8 @@ for p in \
   com.softwinner.update android.rockchip.update.service \
   com.htc.samescreen com.mphotool.usbcastserver com.mphotool.airplay \
   com.android.music com.mobisystems.office \
-  com.softwinner.TvdVideo com.softwinner.awlivetv com.hisilicon.explorer ; do
+  com.softwinner.TvdVideo com.softwinner.awlivetv com.hisilicon.explorer \
+  com.htc.hyk_test ; do
   if pm list packages | grep -qx "package:$p"; then
     echo "$p: $(pm uninstall --user 0 "$p" 2>&1)"
   else

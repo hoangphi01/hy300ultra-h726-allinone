@@ -21,12 +21,33 @@ fi
 ) &
 
 # (4) Keep Wi-Fi out of power save (AIC8800 ps_on=Y) so casts do not self-disconnect.
+#     The lock daemon is an app_process that loads the framework (~34 MB private RAM on a 1 GB
+#     device), so it runs only while a sender is connected: a TCP connection in ESTABLISHED state
+#     owned by the PhairPlay uid. It is released after ~30 s without one, which also rides out a
+#     sender that briefly closes and reopens its data connection.
 (
   while [ "$(getprop sys.boot_completed)" != "1" ]; do sleep 1; done
   sleep 12
   cmd wifi force-low-latency-mode enabled 2>/dev/null
+  JAR=/data/adb/modules/hy300tweaks/wifilock.jar
+  [ -f "$JAR" ] || exit 0
+  LOCK=""; IDLE=0
   while true; do
-    CLASSPATH=/data/adb/modules/hy300tweaks/wifilock.jar app_process32 /system/bin HoldWifiLock 4 >/dev/null 2>&1
+    U=$(stat -c %u /data/data/com.phairplay.googletv 2>/dev/null)
+    if [ -n "$U" ] && cat /proc/net/tcp /proc/net/tcp6 2>/dev/null | \
+         awk -v u="$U" '$4 == "01" && $8 == u { f = 1 } END { exit !f }'; then
+      IDLE=0
+      if [ -z "$LOCK" ] || ! kill -0 "$LOCK" 2>/dev/null; then
+        CLASSPATH="$JAR" app_process32 /system/bin HoldWifiLock 4 >/dev/null 2>&1 &
+        LOCK=$!
+      fi
+    elif [ -n "$LOCK" ]; then
+      IDLE=$((IDLE + 1))
+      if [ "$IDLE" -ge 6 ]; then
+        kill "$LOCK" 2>/dev/null
+        LOCK=""; IDLE=0
+      fi
+    fi
     sleep 5
   done
 ) &
@@ -41,7 +62,20 @@ fi
     com.android.toofifi com.toofifi.lineserver com.htc.eventuploadservice \
     com.softwinner.update android.rockchip.update.service \
     com.htc.samescreen com.mphotool.usbcastserver com.mphotool.airplay \
-    com.android.music com.mobisystems.office ; do
+    com.android.music com.mobisystems.office \
+    com.softwinner.TvdVideo com.softwinner.awlivetv com.hisilicon.explorer \
+    com.htc.hyk_test ; do
     pm uninstall --user 0 "$p" >/dev/null 2>&1
   done
+) &
+
+# (6) The vendor launcher stays resident after the custom launcher takes over. Once the custom
+#     launcher is on top, kill it (am kill only stops a process that is safe to kill). Keystone
+#     runs in com.hysd.vafocus, not here, and the HOME key or the vendor settings start it again.
+(
+  while [ "$(getprop sys.boot_completed)" != "1" ]; do sleep 1; done
+  sleep 20
+  case "$(dumpsys activity activities 2>/dev/null | grep -m1 topResumedActivity)" in
+    *com.gathin.tvhome*) am kill com.htc.magcubicos ;;
+  esac
 ) &

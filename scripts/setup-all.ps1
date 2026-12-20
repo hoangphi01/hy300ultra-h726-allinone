@@ -40,6 +40,8 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+# `powershell -File setup-all.ps1 -Skip a,b` passes "a,b" as ONE string; split it here.
+$Skip = @($Skip | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim() } | Where-Object { $_ })
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem, System.Drawing
 
@@ -133,7 +135,10 @@ function Get-File([string]$url, [string]$out) {
 
 # ---------- preflight ----------
 Say "Preflight"
+# PowerShell 5.1 turns redirected native stderr into a terminating error under 'Stop'
+$ErrorActionPreference = 'Continue'
 $dev = (& $Adb get-state 2>$null)
+$ErrorActionPreference = 'Stop'
 if ("$dev".Trim() -ne "device") { throw "No device on adb. Connect the projector (USB A-A or wireless debugging) and retry." }
 $id = Su "id"
 if ("$id" -notmatch "uid=0") { throw "Root is not available over adb (got: $id). In Magisk set Superuser access to 'Apps and ADB' and grant Shell." }
@@ -218,7 +223,12 @@ if (Step "module") {
 if (Step "labels") {
   Say "Labels, timezone, OTA rows"
   PushScript "labels.sh"
-  & $Adb shell su -c "sh $Remote/labels.sh '$DeviceName' '$TimeZone'"
+  # Values go through a file: quoting a name with spaces through adb shell + su -c is unreliable
+  if ($DeviceName -match "[`"'`$\\/&|;]") { throw "-DeviceName must not contain quotes, `$, \, /, &, | or ;" }
+  $conf = Join-Path $Work "labels.conf"
+  [IO.File]::WriteAllText($conf, "NAME='$DeviceName'`nTZ_ID='$TimeZone'`n", (New-Object Text.UTF8Encoding $false))
+  A push $conf "$Remote/labels.conf" | Out-Null
+  Su "sh $Remote/labels.sh $Remote/labels.conf"
 }
 
 # ---------- apps ----------
@@ -295,9 +305,9 @@ if (Step "logo") {
   A push "$lw\bootanimation.zip" "$Remote/logo/bootanimation.zip" | Out-Null
   PushScript "bootlogo.sh"
   Su "sh $Remote/bootlogo.sh $Remote/logo"
-  $backup = Join-Path $Work "bootlogo_stock.bmp"
-  A pull "$Remote/logo/bootlogo_stock.bmp" $backup | Out-Null
-  Write-Host "  stock logo backed up to $backup (keep it)"
+  $backup = Join-Path $Work ("bootlogo_before_{0:yyyyMMdd_HHmmss}.bmp" -f (Get-Date))
+  A pull "$Remote/logo/bootlogo_before.bmp" $backup | Out-Null
+  Write-Host "  previous logo backed up to $backup (on a first run this is the stock logo: keep it)"
 }
 
 # ---------- reboot + verify ----------

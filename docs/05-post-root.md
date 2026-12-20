@@ -85,8 +85,19 @@ One catch is specific to this SoC: an iPhone mirror came out **stretched horizon
 
 ### Intermittent self-disconnects (Wi-Fi power save)
 
-Casts also dropped at random and had to be re-started. The receiver's decode path is robust (it drops frames and resyncs rather than tearing down), so the drop comes from the data socket closing, i.e. the sender giving up. The cause is Wi-Fi power save: the **AIC8800** chip has `ps_on=Y` (and the module parameter is read-only at runtime, built into the kernel), while the receiver holds only an mDNS multicast lock, so during a stream the radio can nap and lose packets. The fix is to keep Wi-Fi awake: `cmd wifi force-low-latency-mode enabled` plus a `WIFI_MODE_FULL_LOW_LATENCY` lock held for as long as the device is up. [`../scripts/HoldWifiLock.java`](../scripts/HoldWifiLock.java) acquires that lock from a tiny root daemon (it gets a system `Context` via `ActivityThread`, so it needs no app), and the [hy300tweaks module](../magisk-module/hy300tweaks) starts both at boot and respawns the daemon if it exits. Harmless on a mains-powered projector. A cleaner long-term fix is for the receiver app to hold the lock itself only while a mirror session is active.
+Casts also dropped at random and had to be re-started. The receiver's decode path is robust (it drops frames and resyncs rather than tearing down), so the drop comes from the data socket closing, i.e. the sender giving up. The cause is Wi-Fi power save: the **AIC8800** chip has `ps_on=Y` (and the module parameter is read-only at runtime, built into the kernel), while the receiver holds only an mDNS multicast lock, so during a stream the radio can nap and lose packets. The fix is to keep Wi-Fi awake: `cmd wifi force-low-latency-mode enabled` plus a `WIFI_MODE_FULL_LOW_LATENCY` lock while a sender is connected. [`../scripts/HoldWifiLock.java`](../scripts/HoldWifiLock.java) acquires that lock from a small root daemon (it gets a system `Context` via `ActivityThread`, so it needs no app). The daemon is an `app_process` that loads the framework, about **34 MB of private RAM** on this 1 GB device, so the [hy300tweaks module](../magisk-module/hy300tweaks) does not keep it up all the time: it sets the low-latency mode at boot, then every 5 s checks for an `ESTABLISHED` TCP connection owned by the PhairPlay uid (`/proc/net/tcp{,6}`), starts the daemon when one appears and stops it about 30 s after the last one closes (the grace rides out a sender that reopens its data connection). Verified by holding a TCP connection to the AirPlay port 7000 from a PC: the daemon came up within one poll, survived 15 s after the close, and was gone 45 s after. A cleaner long-term fix is for the receiver app to hold the lock itself during a mirror session.
 
-## 7. zram
+## 7. Memory footprint
+
+Measured on this unit (960 MB RAM) a minute after boot, at the home screen, `MemAvailable` in `/proc/meminfo`:
+
+| State | MemAvailable |
+|---|---|
+| Debloated, Wi-Fi lock daemon always on, vendor launcher resident | 359 MB |
+| hy300tweaks v1.1: lock only while casting, `com.htc.hyk_test` removed, vendor launcher stopped after boot | 420 MB |
+
+The vendor launcher (`com.htc.magcubicos`) is the framework's forced HOME, so it stays resident behind the custom launcher; the module `am kill`s it once the custom launcher is on top (keystone runs in `com.hysd.vafocus`, which is unaffected). Pressing HOME or opening the vendor settings starts it again.
+
+## 8. zram
 
 Already enabled by the firmware (low-RAM device).

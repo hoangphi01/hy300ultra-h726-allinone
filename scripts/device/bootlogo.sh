@@ -1,8 +1,8 @@
 #!/system/bin/sh
 # Install the boot logo (U-Boot stage) and the boot animation (Android stage).
 # Expects bootlogo.bmp (1280x720, 24-bit, exactly 2764854 bytes) and
-# bootanimation.zip staged in $1. The stock bootlogo.bmp is saved once to
-# $1/bootlogo_stock.bmp (pull it to keep it).
+# bootanimation.zip staged in $1. The logo currently on the device is saved to
+# $1/bootlogo_before.bmp first (the stock one on the first run; pull it to keep it).
 set -e
 T="${1:-/data/local/tmp/logo}"
 M=/data/local/tmp/bl_mnt
@@ -13,7 +13,7 @@ NEW="$T/bootlogo.bmp"
 # Logo 1: bootlogo.bmp in the bootloader_a FAT partition
 mkdir -p $M
 mount -t vfat -o rw /dev/block/by-name/bootloader_a $M
-[ -f "$T/bootlogo_stock.bmp" ] || cp $M/bootlogo.bmp "$T/bootlogo_stock.bmp"
+cp $M/bootlogo.bmp "$T/bootlogo_before.bmp"
 cp "$NEW" $M/bootlogo.bmp
 sync
 cmp "$NEW" $M/bootlogo.bmp && echo "bootlogo.bmp written + verified"

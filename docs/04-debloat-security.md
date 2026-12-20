@@ -92,9 +92,13 @@ com.mobisystems.office           Office
 com.android.music                Music
 com.softwinner.TvdVideo          video player
 com.softwinner.awlivetv          Live TV
+com.hisilicon.explorer           stock file explorer (replaced by Material Files)
+com.htc.hyk_test                 factory test app (system uid; AgingMode burn-in, FACTORY_RESET,
+                                 RECORD_AUDIO/CAPTURE_AUDIO_OUTPUT/INJECT_EVENTS/REBOOT; starts on
+                                 BOOT_COMPLETED and stays resident, ~10 MB private + ~14 MB swap)
 ```
 
-Keep (do not remove): `com.hysd.vafocus` (keystone/autofocus, see [03. Keystone & display](03-keystone-display.md)), and the casting apps (`com.mphotool.airplay`, `com.mphotool.dlna`, `com.htc.samescreen`, `com.softwinner.miracastReceiver`).
+Keep (do not remove): `com.hysd.vafocus` (keystone/autofocus, see [03. Keystone & display](03-keystone-display.md)), `com.htc.magcubicos` (vendor settings, projector mode, angle calibration) and `com.softwinner.miracastReceiver`. The stock casting apps (`com.mphotool.airplay`, `com.mphotool.usbcastserver`, `com.htc.samescreen`) are removed too once PhairPlay is the receiver (the stock AirPlay needs a cloud activation and does not work); keep them if you do not use PhairPlay.
 
 ## 5. Hardening
 
