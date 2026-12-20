@@ -2,6 +2,16 @@
 
 Optional polish once the device is rooted, debloated and keystone-fixed: a rebuilt home screen, a consolidated settings app, boot logo and labels.
 
+## 0. One-shot setup (after a reflash)
+
+[`../scripts/setup-all.ps1`](../scripts/setup-all.ps1) re-applies everything in this page on a freshly rooted device, in order: debloat, launcher + Hub (and set HOME), the `hy300tweaks` Magisk module (it builds `wifilock.jar` from `HoldWifiLock.java` when a JDK and the Android SDK are present), labels/timezone/OTA rows, the 32-bit apps downloaded from their official releases (SmartTube, Material Files, Aurora Store, PhairPlay), the launcher theme ([`../assets/theme/config.json`](../assets/theme/config.json)), and the boot logo + boot animation rendered from `assets/logo.png`. It then reboots and prints a verification. Each step can be skipped (`-Skip logo,apps`), and the device-side parts live in [`../scripts/device/`](../scripts/device) as plain shell scripts.
+
+```powershell
+.\scripts\setup-all.ps1 -LauncherApk <path>\app-release.apk -WallpaperDir <path>\cleanyourtv\themes\nature-calm\wallpapers
+```
+
+Still manual afterwards: the Wi-Fi password, the keystone calibration ([03-keystone-display.md](03-keystone-display.md)), Private DNS, and granting root to the Hub on first use.
+
 ## 1. Custom home screen (launcher)
 
 The home screen is a patch on top of [Gathin23/cleanyourtv](https://github.com/Gathin23/cleanyourtv) (`com.gathin.tvhome`, MIT). The patch and the modified files are in [`../launcher-mods`](../launcher-mods). It adds:
@@ -71,7 +81,7 @@ This SoC is 32-bit (`armeabi-v7a`); 64-bit-only APKs and the Play-certified YouT
 
 <img src="../assets/screenshots/phairplay-receiver.png" width="560" alt="PhairPlay receiver, ready for connections">
 
-One catch is specific to this SoC: an iPhone mirror came out **stretched horizontally**. The cause is the Allwinner hardware decoder, which scales a 1080-tall source down toward the 720p panel with unequal horizontal/vertical ratios and then reports a distorted crop rectangle (e.g. `484x712` for a true `498x1080` stream); PhairPlay trusted that crop and rendered the wrong aspect. The fix is a one-line change so the receiver keeps the true SPS-parsed size instead of the decoder's crop. Full diagnosis and the build recipe (apktool, local only, not redistributed) are in [`../scripts/phairplay-aspect-fix.md`](../scripts/phairplay-aspect-fix.md). The vendor HDMI-in aspect control, a separate lever, is in [`../scripts/SetAspect.java`](../scripts/SetAspect.java).
+One catch is specific to this SoC: an iPhone mirror came out **stretched horizontally**. The cause is the Allwinner hardware decoder, which scales a 1080-tall source down toward the 720p panel with unequal horizontal/vertical ratios and then reports a distorted crop rectangle (e.g. `484x712` for a true `498x1080` stream); PhairPlay trusted that crop and rendered the wrong aspect. The fix is a one-line change so the receiver keeps the true SPS-parsed size instead of the decoder's crop. Upstream PhairPlay has since shipped it (v1.0.0-alpha.8: "reject a picture that the decoder scaled down and reported as a crop"), so the official release no longer needs a local patch. Full diagnosis and the build recipe (apktool, local only, not redistributed) are in [`../scripts/phairplay-aspect-fix.md`](../scripts/phairplay-aspect-fix.md). The vendor HDMI-in aspect control, a separate lever, is in [`../scripts/SetAspect.java`](../scripts/SetAspect.java).
 
 ### Intermittent self-disconnects (Wi-Fi power save)
 

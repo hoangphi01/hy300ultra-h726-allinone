@@ -99,6 +99,7 @@ Gỡ malware họ BadBox:
 ### [Tùy biến](docs/05-post-root.md)
 Dựng lại phần mềm theo ý:
 - **[Cấu hình hậu-root](docs/05-post-root.md):** launcher, Hub app, boot logo, múi giờ, app 32-bit nên dùng.
+- **[setup-all.ps1](scripts/setup-all.ps1):** một lệnh cài lại toàn bộ sau khi flash lại máy: debloat, launcher + Hub, module Magisk (tự build `wifilock.jar`), tên máy/múi giờ, app tải từ nguồn chính chủ, theme và boot logo, rồi reboot và tự kiểm tra.
 - **[launcher-mods](launcher-mods):** patch màn hình chính trên nền [Gathin23/cleanyourtv](https://github.com/Gathin23/cleanyourtv).
 - **[hub-app](hub-app):** `com.hy300.hub`, launcher gộp cài đặt / keystone / casting.
 

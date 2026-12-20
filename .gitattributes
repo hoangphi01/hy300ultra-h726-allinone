@@ -1,0 +1,2 @@
+# Device-side shell scripts run under /system/bin/sh: never check them out with CRLF.
+*.sh text eol=lf

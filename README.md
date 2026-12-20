@@ -100,6 +100,7 @@ Removing the BadBox-family malware:
 ### [Customization](docs/05-post-root.md)
 Rebuilding the software to taste:
 - **[Post-root setup](docs/05-post-root.md):** launcher, Hub app, boot logo, timezone, recommended 32-bit apps.
+- **[setup-all.ps1](scripts/setup-all.ps1):** one command that re-applies the whole setup after a (re)flash: debloat, launcher + Hub, the Magisk module (builds `wifilock.jar`), labels/timezone, apps from their official sources, theme and boot logo, then reboots and verifies.
 - **[launcher-mods](launcher-mods):** the custom home-screen patch over [Gathin23/cleanyourtv](https://github.com/Gathin23/cleanyourtv).
 - **[hub-app](hub-app):** `com.hy300.hub`, the consolidated settings / keystone / casting launcher.
 
